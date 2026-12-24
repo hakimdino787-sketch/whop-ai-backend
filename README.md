@@ -1,28 +1,28 @@
-# BEN AI — Whop Opportunity Agent
+# BEN AI — Verified Whop Affiliate Opportunity Scanner
 
-Connected to the Whop company API through `WHOP_COMPANY_API_KEY`.
+BEN AI scans the public Whop product marketplace and only labels a product as an affiliate opportunity when Whop returns:
+- `global_affiliate_status: "enabled"`
+- `global_affiliate_percentage > 0`
+- a visible product with a paid initial or renewal price.
 
-Endpoints:
-- `/api/whop-products` — raw connected product inventory
-- `/api/agent` — ranked opportunity scan
+The ranking is a transparent heuristic, not an earnings forecast. It estimates the commission from the published rate and displayed price; actual attribution, payout eligibility, timing, refunds, and program terms are controlled by Whop and the seller.
 
-The agent starts with deterministic scoring so it works without adding another paid AI API key. The daily Vercel Cron refreshes the opportunity scan. Publishing, account changes, and spending are not automated without an appropriate connected permission.
+## Security
+- `BEN_AI_ADMIN_TOKEN`: required as `Authorization: Bearer <token>` for the dashboard and private read endpoints.
+- `CRON_SECRET`: Vercel Cron authorization for the scheduled scanner.
+- `WHOP_COMPANY_API_KEY`: server-only Whop API key. Never expose it to browser code.
+- The public dashboard stores the admin token only in that browser's local storage. Clear it with the Exit button on shared devices.
 
+## Endpoints
+- `/`: private BEN AI dashboard; enter the admin token to run a scan.
+- `/api/agent`: authenticated affiliate opportunity scan; Vercel Cron uses `CRON_SECRET`.
+- `/api/whop-products`: authenticated product inventory inspection.
+- `/api/whop-test`: authenticated read-only connectivity check.
+- `/api/whop-company-diagnostic`: authenticated diagnostic for this Whop company.
+- `/api/whop-company-plans`: public product checkout-plan summary.
 
-## AI editor integration (Cursor / VS Code)
+## Schedule
+Vercel Cron runs `/api/agent` daily at 09:00 UTC. It sends the `CRON_SECRET` bearer token automatically when that environment variable is configured.
 
-This repository includes project-level MCP configuration for Whop:
-- Cursor: `.cursor/mcp.json`
-- VS Code: `.vscode/mcp.json`
-
-Both point to Whop's official hosted MCP endpoint: `https://mcp.whop.com/mcp`. Open this repository in your editor, enable the `whop` MCP server, and complete Whop's browser sign-in/authorization prompt. Do not put API keys, bearer tokens, or authorization headers in these files.
-
-**Security warning:** the hosted Whop MCP currently requests the full `admin` scope, which can reach resources across businesses your Whop user manages. Only authorize it in a trusted editor/workspace. Start by asking the coding agent to list available Whop tools and inspect the current products without creating, updating, deleting, refunding, cancelling, or spending anything. Review every proposed write action before approving it. Disconnect the MCP when it is no longer needed.
-
-## Existing automation
-
-- `/api/whop-products` reads the product inventory using `WHOP_COMPANY_API_KEY`.
-- `/api/agent` ranks products deterministically and is scheduled daily by Vercel Cron.
-- The current opportunity agent does not automatically spend money or change account data.
-
-The MCP connection is configured in the repository, but it is **not connected until you authorize it inside Cursor/VS Code**. This repository change alone does not verify live Whop access.
+## Important
+The Whop Products API must return the affiliate fields for a product to qualify. If the connected key/API version does not expose them, BEN AI reports that no verified opportunities are available instead of guessing. It does not buy products, create affiliate links, publish content, or spend money automatically.
